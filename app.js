@@ -111,7 +111,7 @@ function decodeCIN(value) {
 
 function findIDs(text, pattern, decode) {
   // Match each position explicitly so separators never remove boundaries around a candidate.
-  const positions = pattern.source.match(/\[[^\]]+\]|\\d(?:\{\d+\})?|[A-Z]/g);
+  const positions = pattern.source.match(/(?:\[[^\]]+\]|\\d|[A-Z])(?:\{\d+\})?/g);
   const expanded = positions.flatMap(position => {
     const count = Number(position.match(/\{(\d+)\}$/)?.[1] ?? 1);
     return Array(count).fill(position.replace(/\{\d+\}$/, ''));
@@ -407,6 +407,22 @@ if (typeof document !== 'undefined') {
     updateFallback(input.value, report.company);
   }
 
+  const examples = $('samples');
+  examples.append(element('span', 'Try a sample'));
+  for (const sample of SAMPLES) {
+    const button = element('button', sample.label);
+    button.type = 'button';
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', () => {
+      input.value = sample.text;
+      input.dispatchEvent(new Event('input'));
+      button.setAttribute('aria-pressed', 'true');
+      run();
+    });
+    examples.append(button);
+  }
+  examples.hidden = false;
+
   $('scan-form').addEventListener('submit', event => {
     event.preventDefault();
     run();
@@ -414,6 +430,7 @@ if (typeof document !== 'undefined') {
   input.addEventListener('input', () => {
     $('char-count').textContent = `${input.value.length.toLocaleString('en-IN')} characters`;
     $('analyse').disabled = !input.value.trim();
+    for (const button of examples.querySelectorAll('button')) button.setAttribute('aria-pressed', 'false');
   });
   $('settings-button').addEventListener('click', () => $('settings').showModal());
   $('close-settings').addEventListener('click', () => $('settings').close());

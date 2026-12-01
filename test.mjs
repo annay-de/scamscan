@@ -38,3 +38,22 @@ test('GSTIN checksum, PAN decoding and malformed CIN extraction', () => {
   }
   assert.equal(scans.inspectIDs('CIN: X12345KA2018PTC123456').checks[0]?.number, 2);
 });
+
+const { default: samples } = await import('./samples.js');
+
+test('fictional samples demonstrate all requested verdicts', () => {
+  const now = new Date(2026, 11, 1);
+  const reports = samples.map(sample => scans.analyse(sample.text, model, now));
+  const [genuine, task, polished] = reports;
+  assert.deepEqual(reports.map(report => scans.verdictFor(report).label),
+    ['SAFE-LOOKING', 'LIKELY SCAM', 'LIKELY SCAM']);
+  assert.equal(genuine.checks.some(check => check.hard), false);
+  assert.equal(genuine.ids.find(id => id.kind === 'GSTIN')?.valid, true);
+  assert.ok(task.signals.some(signal => signal.payment));
+  assert.ok(polished.language.probability < 0.4);
+  for (const number of [1, 3, 5]) {
+    assert.ok(polished.checks.some(check => check.number === number && check.hard));
+  }
+  assert.equal(scans.verdictFor(genuine, 'likely_scam').label, 'SUSPICIOUS');
+  assert.equal(scans.verdictFor(polished, 'likely_real').label, 'LIKELY SCAM');
+});
