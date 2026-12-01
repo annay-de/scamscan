@@ -126,3 +126,17 @@ dialog::backdrop { background: #14203f55; }
   .manual-heading { align-items: flex-start; flex-direction: column; gap: 3px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }
+dialog p { margin-bottom: 12px; color: var(--muted); }
+#groq-key { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 8px; }
+.key-actions { display: flex; gap: 8px; margin: 12px 0; }
+dialog .primary { background: var(--accent); color: white; }
+#clear-key { padding: 8px 12px; }
+.investigation-chip { display: inline-block; font-weight: 700; border-radius: 6px; padding: 2px 8px; background: #eef2ff; margin-bottom: 7px; }
+.investigation-chip[data-verdict="likely_real"] { background: #dcfce7; color: #14532d; }
+.investigation-chip[data-verdict="suspicious"] { background: #fff7e6; color: #7c4009; }
+.investigation-chip[data-verdict="likely_scam"] { background: #fee2e2; color: #991b1b; }
+.investigation-findings { padding-left: 1.2em; margin: 10px 0 0; overflow-wrap: anywhere; }
+.investigation-findings li + li { margin-top: 6px; }
+.investigating { display: flex; align-items: center; gap: 8px; }
+.investigating::before { content: ''; flex: 0 0 14px; height: 14px; border: 2px solid #ced7fb; border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

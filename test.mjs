@@ -57,3 +57,28 @@ test('fictional samples demonstrate all requested verdicts', () => {
   assert.equal(scans.verdictFor(genuine, 'likely_scam').label, 'SUSPICIOUS');
   assert.equal(scans.verdictFor(polished, 'likely_real').label, 'LIKELY SCAM');
 });
+
+test('investigation parser handles fences, surrounding text and quoted braces', () => {
+  const report = { verdict:'unknown', summary:'Evidence includes {braces}.', findings:[] };
+  assert.deepEqual(scans.parseInvestigation('\x60\x60\x60json\n' + JSON.stringify(report) + '\n\x60\x60\x60'), report);
+  assert.deepEqual(scans.parseInvestigation('Intro {irrelevant} ' + JSON.stringify(report)), report);
+  assert.throws(() => scans.parseInvestigation('No valid report.'));
+});
+
+test('Groq retries a failed 120b request exactly once with 20b', async t => {
+  const expected = { verdict:'likely_scam', summary:'Example response.', findings:[] };
+  const models = [];
+  t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    const body = JSON.parse(options.body);
+    models.push(body.model);
+    assert.deepEqual(body.tools, [{ type:'browser_search' }]);
+    assert.equal(body.tool_choice, 'required');
+    return models.length === 1 ? { ok:false } : {
+      ok:true,
+      json:async () => ({ choices:[{ message:{ content:JSON.stringify(expected) } }] })
+    };
+  });
+  const report = scans.analyse(samples[0].text, model);
+  assert.deepEqual(await scans.investigate(report, 'mock-key', new AbortController().signal), expected);
+  assert.deepEqual(models, ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
+});
