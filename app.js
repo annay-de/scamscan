@@ -378,7 +378,11 @@ async function investigate(report, key, signal) {
         }),
         signal
       });
-      if (!response.ok) throw new Error('Groq request failed');
+      if (!response.ok) {
+        const error = new Error('Groq request failed');
+        error.status = response.status;
+        throw error;
+      }
       const result = await response.json();
       return parseInvestigation(result.choices?.[0]?.message?.content);
     } catch (error) {
@@ -442,11 +446,20 @@ if (typeof document !== 'undefined') {
       if (activeInvestigation !== controller) return;
       renderInvestigation(result);
       showVerdict(result.verdict);
-    } catch {
+    } catch (error) {
       if (activeInvestigation !== controller) return;
-      const message = controller.signal.aborted ?
-        'Live investigation timed out. You can try again or use the verification links below.' :
-        'Live investigation couldn’t connect or return a report. Check your Groq key and connection, or use the verification links below.';
+      let message = 'Groq returned an unreadable investigation. Try analysing again or use the verification links below.';
+      if (controller.signal.aborted) {
+        message = 'Live investigation timed out. Try analysing again or use the verification links below.';
+      } else if (error.status === 401 || error.status === 403) {
+        message = `Groq rejected the request (HTTP ${error.status}). Check that your key is active and has access to the model.`;
+      } else if (error.status === 429) {
+        message = 'Groq’s usage limit was reached (HTTP 429). Wait a minute and try again.';
+      } else if (error.status) {
+        message = `Groq returned HTTP ${error.status}. Try analysing again or use the verification links below.`;
+      } else if (error instanceof TypeError) {
+        message = 'This browser couldn’t reach Groq. Check your connection and try analysing again.';
+      }
       panel.replaceChildren(element('p', message));
     } finally {
       clearTimeout(timeout);
@@ -573,7 +586,11 @@ if (typeof document !== 'undefined') {
     try {
       localStorage.setItem(KEY_STORAGE, key);
       $('groq-key').value = '';
-      $('key-status').textContent = 'Key saved in this browser.';
+      $('key-status').textContent = report ? 'Key saved. The current offer is being investigated.' : 'Key saved. Analyse an offer to investigate it.';
+      if (report) {
+        showVerdict();
+        runInvestigation();
+      }
     } catch {
       $('key-status').textContent = 'This browser blocked local storage.';
     }
