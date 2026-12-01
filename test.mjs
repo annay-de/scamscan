@@ -65,7 +65,7 @@ test('investigation parser handles fences, surrounding text and quoted braces', 
   assert.throws(() => scans.parseInvestigation('No valid report.'));
 });
 
-test('Groq retries a failed 120b request exactly once with 20b', async t => {
+test('Groq retries a failed 20b request exactly once with 120b', async t => {
   const expected = { verdict:'likely_scam', summary:'Example response.', findings:[] };
   const models = [];
   t.mock.method(globalThis, 'fetch', async (_url, options) => {
@@ -80,7 +80,7 @@ test('Groq retries a failed 120b request exactly once with 20b', async t => {
   });
   const report = scans.analyse(samples[0].text, model);
   assert.deepEqual(await scans.investigate(report, 'mock-key', new AbortController().signal), expected);
-  assert.deepEqual(models, ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
+  assert.deepEqual(models, ['openai/gpt-oss-20b', 'openai/gpt-oss-120b']);
 });
 
 test('job links reach the investigator separately from posting text', async t => {
@@ -132,7 +132,7 @@ test('Groq starts a fresh backup request after the primary times out', async t =
   let retries = 0;
   const result = await scans.investigate(report, 'mock-key', new AbortController().signal, () => retries++);
   assert.deepEqual(result, expected);
-  assert.deepEqual(requests, ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
-  assert.deepEqual(deadlines.map(deadline => deadline.duration), [35_000, 45_000]);
+  assert.deepEqual(requests, ['openai/gpt-oss-20b', 'openai/gpt-oss-120b']);
+  assert.deepEqual(deadlines.map(deadline => deadline.duration), [18_000, 25_000]);
   assert.equal(retries, 1);
 });
