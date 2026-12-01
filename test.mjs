@@ -101,3 +101,38 @@ test('job links reach the investigator separately from posting text', async t =>
   });
   assert.equal((await scans.investigate(report, 'mock-key', new AbortController().signal)).verdict, 'unknown');
 });
+
+test('Groq starts a fresh backup request after the primary times out', async t => {
+  const deadlines = [];
+  const requests = [];
+  const expected = { verdict:'unknown', summary:'Backup model finished.', findings:[] };
+
+  t.mock.method(AbortSignal, 'timeout', duration => {
+    const controller = new AbortController();
+    deadlines.push({ duration, controller });
+    return controller.signal;
+  });
+  t.mock.method(globalThis, 'fetch', (_url, options) => {
+    const { model } = JSON.parse(options.body);
+    requests.push(model);
+    if (requests.length === 1) {
+      return new Promise((_, reject) => {
+        options.signal.addEventListener('abort', () => reject(options.signal.reason), { once:true });
+        deadlines[0].controller.abort(new DOMException('Timed out', 'TimeoutError'));
+      });
+    }
+    assert.equal(options.signal.aborted, false);
+    return Promise.resolve({
+      ok:true,
+      json:async () => ({ choices:[{ message:{ content:JSON.stringify(expected) } }] })
+    });
+  });
+
+  const report = scans.analyse(samples[0].text, model);
+  let retries = 0;
+  const result = await scans.investigate(report, 'mock-key', new AbortController().signal, () => retries++);
+  assert.deepEqual(result, expected);
+  assert.deepEqual(requests, ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
+  assert.deepEqual(deadlines.map(deadline => deadline.duration), [35_000, 45_000]);
+  assert.equal(retries, 1);
+});
