@@ -54,6 +54,17 @@ def main():
         "metrics": metrics,
     }
     write_json("model.json", model)
+    page = ROOT / "index.html"
+    if page.exists():
+        source = page.read_text(encoding="utf-8")
+        payload = (ROOT / "model.json").read_text(encoding="utf-8").strip()
+        page.write_text(re.sub(
+            r'(<script id="language-model" type="application/json">).*?(</script>)',
+            lambda match: match[1] + payload + match[2],
+            source,
+            count=1,
+            flags=re.DOTALL,
+        ), encoding="utf-8")
     # Use ten holdout examples from each class to exercise both ends of the score.
     indices = [i for label in (0, 1) for i, value in enumerate(y_test) if value == label]
     negative_count = int((y_test == 0).sum())
