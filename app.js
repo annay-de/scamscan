@@ -506,7 +506,9 @@ if (typeof document !== 'undefined') {
     const { probability, riskWords, reassuringWords } = report.language;
     const percent = Math.round(probability * 100);
     $('risk').textContent = percent + '%';
-    $('risk-meter').value = percent;
+    const gauge = $('risk-gauge');
+    gauge.style.setProperty('--risk-angle', `${percent * 3.6}deg`);
+    gauge.dataset.risk = percent >= 65 ? 'high' : percent >= 35 ? 'medium' : 'low';
     const flags = $('signals');
     flags.replaceChildren(...report.signals.map(flag => element('li', flag.message)));
     $('no-signals').hidden = report.signals.length > 0;
@@ -603,6 +605,27 @@ if (typeof document !== 'undefined') {
     $('analyse').disabled = !input.value.trim();
     for (const button of examples.querySelectorAll('button')) button.setAttribute('aria-pressed', 'false');
   });
+  const darkPreference = matchMedia('(prefers-color-scheme: dark)');
+  let theme;
+  try { theme = localStorage.getItem('scamscan.theme'); } catch { /* Use the system theme. */ }
+
+  function applyTheme() {
+    const dark = (theme || (darkPreference.matches ? 'dark' : 'light')) === 'dark';
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    $('theme-button').setAttribute('aria-pressed', String(dark));
+    $('theme-icon').textContent = dark ? '☀' : '☾';
+    $('theme-label').textContent = dark ? 'Light' : 'Dark';
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#171615' : '#fdfcfc';
+  }
+
+  $('theme-button').addEventListener('click', () => {
+    theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('scamscan.theme', theme); } catch { /* Keep the theme for this tab. */ }
+    applyTheme();
+  });
+  darkPreference.addEventListener('change', applyTheme);
+  applyTheme();
+
   $('settings-button').addEventListener('click', () => {
     $('groq-key').value = '';
     $('key-status').textContent = savedKey() ? 'A key is saved in this browser.' : '';

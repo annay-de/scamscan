@@ -13,7 +13,10 @@
   <header class="site-header">
     <div class="frame header-inner">
       <a class="brand" href="./" aria-label="ScamScan home"><span class="brand-icon" aria-hidden="true"><span>✓</span></span>Scam<span>Scan</span></a>
+      <div class="header-actions">
+      <button class="settings-trigger" type="button" id="theme-button" aria-label="Dark mode" aria-pressed="false"><span id="theme-icon" aria-hidden="true">☾</span><span id="theme-label" aria-hidden="true">Dark</span></button>
       <button class="settings-trigger" type="button" id="settings-button"><span aria-hidden="true">⚙</span> Settings</button>
+      </div>
     </div>
   </header>
 
@@ -24,7 +27,8 @@
         <p>Wording can be faked. The maths inside an ID can't.</p>
       </div>
       <div class="hero-art" aria-hidden="true">
-        <div class="hero-id"><strong>CIN</strong><span>U62013HR2025PTC967452</span></div>
+        <div class="hero-id"><strong>CIN</strong><span>U62013<mark>HR</mark><mark>2025</mark>PTC967452</span></div>
+        <div class="hero-scanline"></div>
       </div>
     </section>
 
@@ -54,8 +58,10 @@
       <div class="report-grid" id="report-grid">
         <article class="panel report-card" id="language-card">
           <h3><span class="card-icon" aria-hidden="true">Aa</span> Language</h3>
-          <p class="risk-readout">Language risk <strong id="risk"></strong></p>
-          <progress id="risk-meter" max="100" aria-label="Language risk"></progress>
+          <div class="risk-readout">
+            <div class="risk-gauge" id="risk-gauge"><strong id="risk"></strong></div>
+            <div><h4>Language risk</h4><p>Based on the wording of the offer.</p></div>
+          </div>
           <h4>India scam signals</h4>
           <p id="no-signals">No India-specific flags triggered.</p>
           <ul id="signals" class="signals"></ul>
