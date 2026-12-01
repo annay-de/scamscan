@@ -37,8 +37,8 @@
       </div>
       <div class="examples" id="samples" hidden aria-label="Try a sample"></div>
       <form id="scan-form">
-        <label for="posting">Posting or offer letter</label>
-        <textarea id="posting" rows="7" required placeholder="Paste the full job posting or offer letter here, including any CIN, GSTIN or PAN…"></textarea>
+        <label for="posting">Job link, posting, or offer letter</label>
+        <textarea id="posting" rows="7" required placeholder="Paste a job link or the full posting here. Include any CIN, GSTIN or PAN for the ID check."></textarea>
         <div class="scan-actions">
           <span id="char-count">0 characters</span>
           <button type="submit" class="primary" id="analyse" disabled>Analyse offer <span aria-hidden="true">→</span></button>
@@ -51,8 +51,8 @@
         <div class="verdict-icon" aria-hidden="true">✓</div>
         <div><span class="eyebrow">Overall verdict</span><h2 id="verdict-name"></h2><p id="verdict-reason"></p></div>
       </div>
-      <div class="report-grid">
-        <article class="panel report-card">
+      <div class="report-grid" id="report-grid">
+        <article class="panel report-card" id="language-card">
           <h3><span class="card-icon" aria-hidden="true">Aa</span> Language</h3>
           <p class="risk-readout">Language risk <strong id="risk"></strong></p>
           <progress id="risk-meter" max="100" aria-label="Language risk"></progress>
@@ -65,7 +65,7 @@
             <div id="highlighted" class="highlighted"></div>
           </details>
         </article>
-        <article class="panel report-card id-report">
+        <article class="panel report-card id-report" id="id-card">
           <h3><span class="card-icon" aria-hidden="true">ID</span> ID check</h3>
           <p id="id-summary"></p>
           <ul id="contradictions" class="contradictions"></ul>
@@ -73,6 +73,7 @@
         </article>
         <article class="panel report-card">
           <h3><span class="card-icon" aria-hidden="true">◎</span> AI investigator</h3>
+          <p id="link-note" hidden>Paste the posting text to run the language and ID checks.</p>
           <div id="investigation" aria-live="polite"><p>Add a free Groq key in settings to enable live investigation.</p></div>
         </article>
       </div>
@@ -99,7 +100,7 @@
   <dialog id="settings" aria-labelledby="settings-title">
     <div class="drawer-heading"><h2 id="settings-title">Settings</h2><button type="button" id="close-settings" aria-label="Close settings">×</button></div>
     <p>A Groq key enables live web investigation.</p>
-    <p>With a key saved, each scan sends extracted details and up to 2,000 characters of the posting to Groq.</p>
+    <p>With a key saved, each scan sends job links, extracted details, and up to 2,000 characters of the posting to Groq.</p>
     <p><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Get a Groq API key ↗</a></p>
     <form id="key-form">
       <label for="groq-key">Groq API key</label>

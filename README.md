@@ -34,8 +34,12 @@ Training regenerates `model.json`, `test_rows.json` and the copy of the model em
 
 In the repository, open **Settings → Pages → Deploy from a branch**. Select **main** and **/ (root)**, then save.
 
+## Investigate a job link
+
+With a Groq key saved, paste a public job URL and select **Analyse offer**. The investigator tries to open the listing, searches for the same job on the employer’s careers site, and looks for independent fraud alerts. If a listing is blocked or expired, it can look for indexed results and explain what it could verify. Paste the posting text alongside the link to run the offline language and ID checks too.
+
 ## Enable live investigation
 
-Create a key at [Groq Console](https://console.groq.com/keys). Open **Settings** in ScamScan, paste the key and select **Save key**. The browser stores the key in localStorage and uses it to authenticate directly with Groq. With a key saved, analysing an offer sends the extracted details and up to the first 2,000 characters to Groq. **Clear key** removes the saved key. Never commit an API key.
+Create a key at [Groq Console](https://console.groq.com/keys). Open **Settings** in ScamScan, paste the key and select **Save key**. The browser stores the key in localStorage and uses it to authenticate directly with Groq. With a key saved, analysing an offer sends job links, extracted details, and up to the first 2,000 characters to Groq. **Clear key** removes the saved key. Never commit an API key.
 
 ScamScan provides screening signals. Not legal advice.

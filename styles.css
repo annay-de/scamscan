@@ -143,3 +143,6 @@ dialog .primary { background: var(--accent); color: white; }
 .investigating { display: flex; align-items: center; gap: 8px; }
 .investigating::before { content: ''; flex: 0 0 14px; height: 14px; border: 2px solid #e6e0d9; border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+.report-grid.link-only { grid-template-columns: 1fr; }
+#link-note { margin-bottom: 10px; }

@@ -82,3 +82,22 @@ test('Groq retries a failed 120b request exactly once with 20b', async t => {
   assert.deepEqual(await scans.investigate(report, 'mock-key', new AbortController().signal), expected);
   assert.deepEqual(models, ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
 });
+
+test('job links reach the investigator separately from posting text', async t => {
+  const link = 'https://jobs.example/roles/155?source=careers';
+  const posting = 'Associate Software Engineer';
+  const report = scans.analyse(`(${link})\n${posting}`, model);
+  assert.equal(report.linkOnly, false);
+  assert.equal(scans.analyse(link, model).linkOnly, true);
+  t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    const { messages } = JSON.parse(options.body);
+    const data = JSON.parse(messages[1].content);
+    assert.deepEqual(data.links, [link]);
+    assert.match(data.posting, /Associate Software Engineer/);
+    assert.ok(!data.posting.includes(link));
+    assert.match(messages[0].content, /official careers site/);
+    const content = JSON.stringify({ verdict:'unknown', summary:'Listing inaccessible.', findings:[] });
+    return { ok:true, json:async () => ({ choices:[{ message:{ content } }] }) };
+  });
+  assert.equal((await scans.investigate(report, 'mock-key', new AbortController().signal)).verdict, 'unknown');
+});
