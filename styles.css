@@ -33,13 +33,32 @@ h1, h2, h3, h4, p { margin: 0; }
 .hero { padding: clamp(42px, 7vw, 86px) 0 42px; position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 28px; }
 .hero h1 { font-size: clamp(2.9rem, 7.2vw, 5.25rem); line-height: 1.01; font-weight: 300; letter-spacing: -.055em; }
 .hero em { color: #5e554a; font-style: normal; }
-.hero-art { width: clamp(205px, 29vw, 355px); aspect-ratio: 1.55; position: relative; background: #f5f3f1; border: 1px solid var(--border); border-radius: 24px; display: grid; place-items: center; overflow: hidden; }
-.hero-art::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(#c2b6a7 1px, transparent 1px); background-size: 15px 15px; mask-image: radial-gradient(ellipse, #000, transparent 78%); }
+.hero-art {
+  width: clamp(220px, 34vw, 420px); aspect-ratio: 1.56; position: relative;
+  isolation: isolate; background: #3e2f35; border: 1px solid var(--border);
+  border-radius: 8px; display: grid; place-items: center; overflow: hidden;
+}
+.hero-art::before {
+  content: ''; position: absolute; inset: -45%;
+  background:
+    radial-gradient(ellipse at 32% 28%, #e1f4bd 0%, #81bb9f 18%, transparent 48%),
+    radial-gradient(ellipse at 63% 72%, #ffce77 4%, #e88953 25%, transparent 52%),
+    conic-gradient(from 216deg at 52% 48%, #341d31, #994a4e, #412d56, #58817b, #db8b57, #341d31);
+  transform: rotate(-15deg) scaleX(1.08);
+  animation: drift-light 12s cubic-bezier(.19, 1, .22, 1) infinite alternate;
+}
+.hero-art::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-radial-gradient(ellipse at 75% 105%, transparent 0 18px, #fff3 19px, transparent 20px 27px);
+  mask-image: linear-gradient(144deg, transparent 28%, #000 79%);
+}
+@keyframes drift-light {
+  to { transform: translate(9%, -6%) rotate(15deg) scale(1.16); }
+}
 .hero-id { position: relative; z-index: 1; display: grid; gap: 8px; width: 71%; padding: 17px 16px; background: #fdfcfc; border: 1px solid #d8cec2; border-radius: 10px; box-shadow: 0 9px 22px #35251513; rotate: -7deg; font: .73rem/1.4 ui-monospace, monospace; }
 .hero-id::after { content: ''; height: 3px; width: 43%; background: #0447ff; border-radius: 4px; }
 .hero-id strong { font-weight: 500; letter-spacing: .1em; color: #61594f; }
 .hero-id span { overflow-wrap: anywhere; }
-.hero-art::after { content: ''; position: absolute; width: 66px; height: 66px; border: 9px solid #ff4704; border-radius: 100%; right: 13%; bottom: 13%; }
 .hero p { margin-top: 17px; color: var(--muted); font-size: 1.1rem; }
 .panel { background: #fdfcfc; border: 1px solid var(--border); border-radius: 20px;  }
 .scan-panel { padding: 27px 30px 25px; background: #f5f3f1; }
@@ -123,7 +142,7 @@ dialog::backdrop { background: #14203f55; }
   .frame { width: calc(100% - 30px); }
   .hero { padding: 36px 0 27px; }
   .hero { grid-template-columns: 1fr; }
-  .hero-art { display: none; }
+  .hero-art { width: 100%; aspect-ratio: 2.4; }
   .scan-panel { padding: 16px; }
   .scan-heading { display: block; }
   .manual-heading { align-items: flex-start; flex-direction: column; gap: 3px; }
@@ -155,7 +174,7 @@ dialog .primary { background: var(--accent); color: white; }
 .hero-id mark + mark { background: #ffeadc; color: #9c340b; }
 .hero-scanline {
   position: absolute; z-index: 2; inset: 18% 11% auto; height: 1px;
-  background: #0447ff; box-shadow: 0 0 13px 2px #0447ff50;
+  background: #fff; box-shadow: 0 0 12px 2px #fff8;
   opacity: 0; transform: translateY(0);
   animation: scan-id 2.6s ease-in-out 2;
 }
@@ -187,7 +206,7 @@ dialog .primary { background: var(--accent); color: white; }
   --muted: #c7baac; --border: #423b34; --accent: #f3e7d8;
 }
 [data-theme="dark"] :is(.site-header, .panel, .settings-trigger, .examples button, .manual-links a, dialog, dialog button) { background: #211e1b; color: #f5eee6; }
-[data-theme="dark"] :is(.scan-panel, .hero-art, .id-report) { background: #26221e; }
+[data-theme="dark"] :is(.scan-panel, .id-report) { background: #26221e; }
 [data-theme="dark"] :is(.hero-id, textarea, #groq-key) { background: #1c1a17; color: #f5eee6; border-color: #51473c; }
 [data-theme="dark"] :is(.brand, .risk-readout strong) { color: #f5eee6; }
 [data-theme="dark"] :is(.brand-icon, .primary) { background: #eee1d0; color: #211e1b; border-color: #eee1d0; }
@@ -208,6 +227,7 @@ dialog .primary { background: var(--accent); color: white; }
   #theme-button { min-width: 40px; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .hero-art::before { transform: rotate(-15deg) scaleX(1.08); }
   .risk-gauge { transition: none; }
 }
 
