@@ -224,3 +224,209 @@ function inspectIDs(text, now = new Date()) {
 if (typeof module !== 'undefined') Object.assign(module.exports, {
   gstChecksum, decodeGSTIN, decodeCIN, decodePAN, inspectIDs
 });
+
+const EMAIL = /[\w.!#$%&'*+/=?^\x60{|}~-]+@[\w-]+(?:\.[\w-]+)+/gi;
+const PHONE = /(?<![\w\d])(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?![\w\d])/g;
+
+function indiaSignals(text) {
+  const signals = [];
+  function add(id, message, question, payment = false) {
+    signals.push({ id, message, question, payment });
+  }
+  if (/\b(?:registration|joining|training|security|kit|certificate|processing)\s+(?:fees?|charges?|deposits?)\b|\brefundable\s+deposit\b|₹\s*[\d,]+\s+(?:for\s+)?(?:registration|joining|training|security|kit|certificate)\b/i.test(text)) {
+    add('fee', 'The posting mentions a fee or deposit tied to joining or training.', 'Can any fee be deducted from salary after joining instead of being paid now?', true);
+  }
+  if (/\b(?:UPI|Paytm|GPay|Google Pay|PhonePe)\b/i.test(text) &&
+      /\b(?:send|pay|transfer|payment|scan|deposit|fee|charges?)\b/i.test(text)) {
+    add('payment', 'The posting asks for payment through UPI or a payment app.', 'Why is a payment required to proceed, and where is that policy on your official website?', true);
+  }
+  const emails = text.match(EMAIL) ?? [];
+  const nonChatContact = emails.length || /\b(?:call|phone|email|apply\s+(?:online|at)|careers\s+(?:page|portal))\b|https?:\/\/(?!wa\.me\b|t\.me\b)/i.test(text);
+  if (/\b(?:WhatsApp|Telegram)\b/i.test(text) && (!nonChatContact || /\b(?:WhatsApp|Telegram)\s+only\b|\bonly\s+(?:on|via|through)\s+(?:WhatsApp|Telegram)/i.test(text))) {
+    add('chat', 'WhatsApp or Telegram appears to be the only contact channel.', 'Can you send this offer from your official company email domain?');
+  }
+  const pay = [...text.matchAll(/(?:₹|\b(?:Rs\.?|INR)\s*)\s*([\d,]+(?:\.\d+)?)\s*(k|lakh|lac)?\s*(?:(?:\/|per|a)\s*)?(day|week|month|daily|weekly|monthly)?\b/gi)];
+  const highPay = pay.some(([, amount, scale, period]) => {
+    const value = Number(amount.replaceAll(',', '')) * (scale?.toLowerCase() === 'k' ? 1000 : scale ? 100000 : 1);
+    return value >= (/^da/i.test(period ?? '') ? 2000 : /^we/i.test(period ?? '') ? 10000 : 50000);
+  });
+  if (highPay && /\b(?:earn|part[- ]time|work[- ]from[- ]home)\b/i.test(text)) {
+    add('pay', 'The posting promises unusually high pay for flexible or short-duration work.', 'Where is this role and its pay range published on your careers site?');
+  }
+  if (/\b(?:no interview|direct joining)\b/i.test(text)) {
+    add('interview', 'The sender promises direct joining or skips the interview.', 'Can I speak with the hiring manager in a scheduled interview?');
+  }
+  if (/\b(?:limited seats|today only|within 24 hours)\b/i.test(text)) {
+    add('urgency', 'The posting pressures applicants to act quickly.', 'Can I review the complete written offer before the deadline?');
+  }
+  if (/\b(?:lik(?:e|ing)|rat(?:e|ing)|review(?:ing)?)\b[^.\n]{0,80}\b(?:tasks?|videos?|products?|posts?|hotels?)\b|\btasks?\b[^.\n]{0,80}\b(?:like|rate|review)\b/i.test(text)) {
+    add('task', 'The work involves paid likes, ratings, or reviews.', 'What work does this role involve beyond liking, rating, or reviewing content?');
+  }
+  if (/\b(?:HR|human resources|recruiter|recruitment team)\b/i.test(text) &&
+      emails.some(email => /@(?:gmail|yahoo|outlook|rediffmail|hotmail)\./i.test(email))) {
+    add('email', 'The recruiter uses a free email service.', 'Can you send this offer from your official company email domain?');
+  }
+  if (/\b(?:Aadhaar|Aadhar|PAN|bank (?:details|account)|OTP)\b/i.test(text) &&
+      /\b(?:send|share|provide|submit|required|upload|verify)\b/i.test(text) &&
+      /\b(?:before|prior to|pre[- ]interview|no interview|to apply|to schedule|for shortlisting)\b/i.test(text)) {
+    add('identity', 'The posting requests sensitive identity or banking details before an interview.', 'What information can I provide after the interview via your official hiring portal?');
+  }
+  if (/\b(?:overseas|abroad|international placement|foreign placement)\b/i.test(text) &&
+      /\bvisa\s+(?:fees?|charges?|payments?)\b/i.test(text)) {
+    add('visa', 'The overseas job involves a visa fee request.', 'Can you identify the licensed recruiting agent and the official visa fee schedule?', true);
+  }
+  return signals;
+}
+
+const VERDICTS = ['SAFE-LOOKING', 'SUSPICIOUS', 'LIKELY SCAM'];
+
+function verdictFor(report, investigation) {
+  const { language, signals, checks } = report;
+  const hard = checks.some(check => check.hard);
+  const payment = signals.some(signal => signal.payment);
+  const score = language.probability * 100 + signals.length * 10 + checks.length * 15;
+  let level = hard || payment || score > 65 ? 2 : score >= 35 ? 1 : 0;
+  let reason = hard ? 'The ID check found a contradiction in the posting.' :
+    payment ? 'India scam signals found a payment request.' :
+    level === 0 ? 'The language score and document checks show few warning signs.' :
+    checks.length || signals.length ? 'The language score and document flags combined drove this verdict.' :
+      'The language model found wording associated with fraudulent postings.';
+  if (investigation === 'likely_scam' && level < 2) {
+    level++;
+    reason = 'The live investigation raised the verdict by one level.';
+  }
+  return { label:VERDICTS[level], level, reason };
+}
+
+function analyse(text, model, now) {
+  return { text, language:languageRisk(text, model), signals:indiaSignals(text), ...inspectIDs(text, now) };
+}
+
+function recruiterQuestions(report) {
+  const questions = report.signals.map(signal => signal.question);
+  if (report.checks.some(check => [1, 2, 6, 7, 8].includes(check.number))) {
+    questions.push('Can you confirm the CIN and GSTIN for the legal entity making this offer?');
+  }
+  if (report.checks.some(check => [3, 4, 5, 9].includes(check.number))) {
+    questions.push('What is your company’s CIN, and who is the HR head listed on your careers page?');
+  }
+  return [...new Set([...questions,
+    'Can you send this offer from your official company email domain?',
+    'Where can I find the vacancy on your official careers page?',
+    'Who will I report to, and can I meet them before accepting?'
+  ])].slice(0, 3);
+}
+
+if (typeof module !== 'undefined') Object.assign(module.exports, { analyse, indiaSignals, verdictFor });
+
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  const input = $('posting');
+  const model = JSON.parse($('language-model').textContent);
+  let report;
+
+  function element(tag, content, className) {
+    const node = document.createElement(tag);
+    if (content) node.textContent = content;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function showVerdict(investigation) {
+    const verdict = verdictFor(report, investigation);
+    $('verdict').dataset.level = verdict.level;
+    $('verdict-name').textContent = verdict.label;
+    $('verdict-reason').textContent = verdict.reason;
+  }
+
+  function showLanguage() {
+    const { probability, riskWords, reassuringWords } = report.language;
+    const percent = Math.round(probability * 100);
+    $('risk').textContent = percent + '%';
+    $('risk-meter').value = percent;
+    const flags = $('signals');
+    flags.replaceChildren(...report.signals.map(flag => element('li', flag.message)));
+    $('no-signals').hidden = report.signals.length > 0;
+    const risky = new Set(riskWords.map(term => term.word));
+    const reassuring = new Set(reassuringWords.map(term => term.word));
+    const annotated = $('highlighted');
+    annotated.replaceChildren();
+    let end = 0;
+    for (const match of report.text.matchAll(WORD)) {
+      const word = match[0].toLowerCase();
+      const color = risky.has(word) ? 'risk-word' : reassuring.has(word) ? 'reassuring-word' : '';
+      if (!color) continue;
+      annotated.append(report.text.slice(end, match.index), element('mark', match[0], color));
+      end = match.index + match[0].length;
+    }
+    annotated.append(report.text.slice(end));
+  }
+
+  function showIDs() {
+    const { ids, checks } = report;
+    $('contradictions').replaceChildren(...checks.map(check =>
+      element('li', check.message, check.hard ? 'contradiction hard' : 'contradiction')));
+    $('id-summary').textContent = checks.length ? `${checks.length} flagged ${checks.length === 1 ? 'finding' : 'findings'}` :
+      ids.length ? 'No ID contradictions found.' : 'No CIN, GSTIN, or PAN found.';
+    $('id-list').replaceChildren(...ids.map(id => {
+      const card = element('section', null, 'id-card');
+      card.append(element('h4', id.kind), element('code', id.id));
+      const details = [
+        id.state, id.year && `Incorporated ${id.year}`,
+        id.listed !== undefined && (id.listed ? 'Listed' : 'Unlisted'), id.type,
+        id.industry && `NIC ${id.industry}`, id.holderType && `PAN holder: ${id.holderType}`,
+        id.entity && `GST entity: ${id.entity}`, (id.initial || id.pan?.initial) && `PAN initial: ${id.initial || id.pan.initial}`
+      ].filter(Boolean);
+      if (details.length) card.append(element('p', details.join(' · ')));
+      card.append(element('span', id.valid ? '✓ Valid format' : '✕ Invalid', id.valid ? 'id-valid' : 'id-invalid'));
+      return card;
+    }));
+  }
+
+  function updateFallback(text, company) {
+    const query = company ? `"${company}" scam` : 'Indian job offer scam';
+    $('search-company').href = 'https://www.google.com/search?q=' + encodeURIComponent(query);
+    $('search-company').textContent = company ? `Search ‘${company} scam’ ↗` : 'Search for scam reports ↗';
+    $('mca').dataset.copy = report?.ids.find(id => id.kind === 'CIN')?.id ?? '';
+    $('gst').dataset.copy = report?.ids.find(id => id.kind === 'GSTIN')?.id ?? '';
+    $('char-count').textContent = `${text.length.toLocaleString('en-IN')} characters`;
+  }
+
+  function run() {
+    const text = input.value.trim();
+    if (!text) {
+      input.focus();
+      return;
+    }
+    report = analyse(text, model);
+    showVerdict();
+    showLanguage();
+    showIDs();
+    $('questions').replaceChildren(...recruiterQuestions(report).map(question => element('li', question)));
+    $('results').hidden = false;
+    updateFallback(input.value, report.company);
+  }
+
+  $('scan-form').addEventListener('submit', event => {
+    event.preventDefault();
+    run();
+  });
+  input.addEventListener('input', () => {
+    $('char-count').textContent = `${input.value.length.toLocaleString('en-IN')} characters`;
+    $('analyse').disabled = !input.value.trim();
+  });
+  $('settings-button').addEventListener('click', () => $('settings').showModal());
+  $('close-settings').addEventListener('click', () => $('settings').close());
+  for (const id of ['mca', 'gst']) {
+    $(id).addEventListener('click', async () => {
+      const value = $(id).dataset.copy;
+      if (!value) return;
+      try {
+        await navigator.clipboard.writeText(value);
+        $('copy-status').textContent = `Copied ${value}.`;
+      } catch {
+        $('copy-status').textContent = `Copy this ID: ${value}`;
+      }
+    });
+  }
+}
